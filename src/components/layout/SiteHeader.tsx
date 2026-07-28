@@ -47,7 +47,7 @@ export function SiteHeader() {
       <header
         data-over-hero={overHero || undefined}
         className={cn(
-          "fixed top-0 left-0 right-0 z-40 transition-all duration-300",
+          "fixed top-8 left-0 right-0 z-40 transition-all duration-300",
           overHero
             ? "bg-transparent"
             : "bg-white/95 backdrop-blur-md shadow-[0_1px_2px_rgba(46,42,51,0.04)]"

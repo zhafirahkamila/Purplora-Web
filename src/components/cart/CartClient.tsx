@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { useCartStore, useCartSubtotal } from "@/lib/stores/useCartStore";
 import { getProductById } from "@/lib/data/products";
 import { SafeImage } from "@/components/common/SafeImage";
+import { PreOrderNote } from "@/components/common/PreOrderNote";
 import { formatIDR } from "@/lib/format";
 
 export function CartClient() {
@@ -159,7 +160,9 @@ export function CartClient() {
             </div>
           </dl>
 
-          <Button size="lg" className="w-full mt-8" asChild>
+          <PreOrderNote className="mt-6" />
+
+          <Button size="lg" className="w-full mt-6" asChild>
             <Link href="/checkout/address">
               Proceed to checkout
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />

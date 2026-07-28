@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const metadata: Metadata = {
   title: "Shop",
   description:
-    "Silk scarves, photocards, acrylic keepsakes, and limited chapters from Purplora Studio.",
+    "Silk scarves, freebies from the Arirang Concert Edition, acrylic keepsakes, and limited chapters from Purplora Studio.",
 };
 
 export default function ShopPage() {

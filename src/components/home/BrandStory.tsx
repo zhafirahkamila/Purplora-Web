@@ -25,24 +25,28 @@ export function BrandStory() {
               variants={fadeUp}
               className="font-serif text-4xl md:text-[52px] leading-[1.08] text-ink"
             >
-              An atelier for
+              For the memories
               <br />
-              the <em className="italic font-light">quiet keepers.</em>
+              that <em className="italic font-light">worth keeping.</em>
             </motion.h2>
             <motion.div
               variants={fadeUp}
               className="mt-8 space-y-5 text-[15px] leading-relaxed text-ink-muted max-w-lg"
             >
               <p>
-                Purplora Studio is a small house of thoughtfully made objects —
-                silk, paper, and cast acrylic — released in careful chapters and
-                finished, whenever we can, by hand.
+                Purplora Studio is a home for thoughtfully designed collectibles 
+                and personalized goods — silk scarves, paper goods, acrylic keepsakes, 
+                and custom pieces — released in carefully curated collections and 
+                produced in limited quantities whenever possible.
               </p>
               <p>
-                We work slowly. Each collection is drawn from a single feeling
-                and made in a run small enough to press ourselves. What is not
-                sold is archived; what is sold is meant to be kept.
+                Every release begins with a story. Some are ours to tell; 
+                others become yours through personalization. 
+                Each piece is created to be worn, gifted, displayed, and cherished.
               </p>
+              <h2 className="eyebrow mb-5 font-bold">
+              What is not sold is archived. What is chosen is meant to be kept.
+            </h2>
             </motion.div>
             <motion.div variants={fadeUp} className="mt-10 flex flex-wrap gap-6 items-center">
               <Button asChild variant="outline">
@@ -52,7 +56,7 @@ export function BrandStory() {
                 </Link>
               </Button>
               <div className="text-xs uppercase tracking-[0.18em] text-ink-muted">
-                Est. 2024 · Jakarta / Seoul
+                Est. 2026 · Jakarta - Indonesia
               </div>
             </motion.div>
 
@@ -60,8 +64,8 @@ export function BrandStory() {
               variants={fadeUp}
               className="mt-14 grid grid-cols-3 gap-6 border-t border-line pt-8"
             >
-              <Stat n="24+" label="Pieces released" />
-              <Stat n="04" label="Chapters archived" />
+              <Stat n="6+" label="Pieces released" />
+              <Stat n="03" label="Chapters archived" />
               <Stat n="100%" label="Made with intention" />
             </motion.dl>
           </motion.div>
@@ -82,7 +86,7 @@ export function BrandStory() {
                 className="object-cover"
               />
               <div className="absolute bottom-6 left-6 right-6 bg-white/85 backdrop-blur-md rounded-2xl p-5">
-                <div className="eyebrow mb-2 text-plum">In the atelier</div>
+                <div className="eyebrow mb-2 text-plum">In the purplora.studio</div>
                 <p className="text-sm text-ink italic font-serif leading-snug">
                   “A quiet object is the one you keep looking at, years later, for the same soft reason.”
                 </p>

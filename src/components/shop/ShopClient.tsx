@@ -19,19 +19,14 @@ import { Button } from "@/components/ui/button";
 
 const ALL_CATEGORIES: Category[] = [
   "scarves",
-  "photocards",
-  "stickers",
-  "acrylic",
-  "keyrings",
+  "freebies",
+  "accessories",
   "limited",
 ];
 
 const ALL_COLLECTIONS: CollectionSlug[] = [
-  "signature",
-  "seoul-atelier",
-  "moon-heir",
-  "muted-bloom",
-  "amber-hour",
+  "arirang-edition",
+  "customizable",
 ];
 
 function parseFilters(sp: URLSearchParams, maxPrice: number): Filters {

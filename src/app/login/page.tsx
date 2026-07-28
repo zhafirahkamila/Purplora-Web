@@ -21,7 +21,7 @@ export default function LoginPage() {
         <div className="absolute bottom-12 left-12 right-12 text-white max-w-md">
           <p className="eyebrow text-white/70 mb-4">Members</p>
           <p className="font-serif text-3xl leading-snug italic font-light">
-            "The keeping of small things is a quiet, careful practice."
+            The keeping of customizable things is a quiet, careful practice.
           </p>
         </div>
       </div>

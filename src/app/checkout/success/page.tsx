@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { useOrdersStore } from "@/lib/stores/useOrdersStore";
 import { formatIDR } from "@/lib/format";
+import { FULFILLMENT } from "@/lib/data/fulfillment";
 
 export default function SuccessPage() {
   return (
@@ -39,9 +40,7 @@ function SuccessInner() {
       </h1>
 
       <p className="mt-6 text-ink-muted max-w-lg mx-auto leading-relaxed">
-        We've received your order and it's now awaiting verification. Once we
-        confirm payment (within 1 × 24 hours), we'll begin preparing it for
-        shipment.
+        {FULFILLMENT.successLead}
       </p>
 
       <div className="mt-10 rounded-[18px] bg-white border border-line p-6 md:p-8 text-left">
@@ -70,7 +69,7 @@ function SuccessInner() {
           <TimelineItem
             step="02"
             title="Prepared in atelier"
-            desc="Wrapped, folded, and inspected before dispatch."
+            desc={FULFILLMENT.successStepDesc}
           />
           <TimelineItem
             step="03"

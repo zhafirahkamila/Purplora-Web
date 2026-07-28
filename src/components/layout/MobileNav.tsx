@@ -13,7 +13,7 @@ import { useUiStore } from "@/lib/stores/useUiStore";
 const LINKS = [
   { href: "/shop", label: "Shop All" },
   { href: "/shop?category=scarves", label: "Scarves" },
-  { href: "/shop?category=photocards", label: "Photocards" },
+  { href: "/shop?category=freebies", label: "Freebies" },
   { href: "/shop?category=acrylic", label: "Acrylic & Keyrings" },
   { href: "/shop?category=limited", label: "Limited Editions" },
 ];

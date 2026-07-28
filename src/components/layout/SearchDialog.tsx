@@ -16,7 +16,7 @@ import { SafeImage } from "@/components/common/SafeImage";
 
 const QUICK = [
   { label: "Silk scarves", href: "/shop?category=scarves" },
-  { label: "Photocards", href: "/shop?category=photocards" },
+  { label: "Freebies", href: "/shop?category=freebies" },
   { label: "Limited editions", href: "/shop?category=limited" },
   { label: "Gifts under IDR 200k", href: "/shop?maxPrice=200000" },
 ];
@@ -58,7 +58,7 @@ export function SearchDialog() {
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search silk, photocards, keyrings…"
+            placeholder="Search silk, freebies, keyrings…"
             className="flex-1 bg-transparent text-base placeholder:text-ink-muted/70 focus:outline-none"
           />
           <kbd className="hidden sm:inline text-[10px] uppercase tracking-widest text-ink-muted border border-line rounded px-1.5 py-0.5">

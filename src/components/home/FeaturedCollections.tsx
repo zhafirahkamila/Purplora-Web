@@ -15,18 +15,18 @@ const CATEGORIES = [
     caption: "Silk & serigraphy",
   },
   {
-    label: "Photocards",
-    href: "/shop?category=photocards",
+    label: "Freebies",
+    href: "/shop?category=freebies",
     image:
       "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=1200&q=80",
-    caption: "Paper & press",
+    caption: "Concert freebies",
   },
   {
     label: "Accessories",
     href: "/shop?category=acrylic",
     image:
       "https://images.unsplash.com/photo-1611085583191-a3b181a88401?auto=format&fit=crop&w=1200&q=80",
-    caption: "Small objects",
+    caption: "Customizable objects",
   },
   {
     label: "Limited Editions",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
 import { SiteChromeHeader, SiteChromeFooter } from "@/components/layout/SiteChrome";
+import { AnnouncementBar } from "@/components/common/AnnouncementBar";
 import { Toaster } from "@/components/ui/toaster";
 
 const playfair = Playfair_Display({
@@ -24,11 +25,11 @@ export const metadata: Metadata = {
     template: "%s — Purplora Studio",
   },
   description:
-    "A premium boutique of thoughtfully crafted, BTS-inspired scarves, photocards, and objects. Made with intention. Kept for a lifetime.",
+    "A premium boutique of thoughtfully crafted, BTS-inspired scarves, concert freebies, and objects. Made with intention. Kept for a lifetime.",
   openGraph: {
     title: "Purplora Studio",
     description:
-      "A premium boutique of thoughtfully crafted, BTS-inspired scarves, photocards, and objects.",
+      "A premium boutique of thoughtfully crafted, BTS-inspired scarves, concert freebies, and objects.",
     type: "website",
     locale: "en_US",
   },
@@ -44,7 +45,8 @@ export default function RootLayout({
       lang="en"
       className={`${playfair.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-ivory text-ink">
+      <body className="min-h-full flex flex-col bg-ivory text-ink pt-8">
+        <AnnouncementBar />
         <SiteChromeHeader />
         <main className="flex-1">{children}</main>
         <SiteChromeFooter />

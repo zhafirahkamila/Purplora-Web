@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, Truck, ShieldCheck, Package, Sparkles } from "lucide-react";
+import { Heart, ShieldCheck, Package, Sparkles } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { useWishlistStore } from "@/lib/stores/useWishlistStore";
 import { useUiStore } from "@/lib/stores/useUiStore";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
+import { FULFILLMENT } from "@/lib/data/fulfillment";
 
 export function ProductInfo({ product }: { product: Product }) {
   const [qty, setQty] = React.useState(1);
@@ -181,11 +182,11 @@ export function ProductInfo({ product }: { product: Product }) {
       {/* Reassurance rail */}
       <ul className="mt-10 grid grid-cols-3 gap-4 text-xs text-ink-muted border-t border-line pt-8">
         <ReassureItem
-          icon={<Truck className="h-4 w-4" strokeWidth={1.5} />}
-          label="Ships in 1–2 days"
+          icon={<Package className="h-4 w-4" strokeWidth={1.5} />}
+          label={FULFILLMENT.pdpRail}
         />
         <ReassureItem
-          icon={<Package className="h-4 w-4" strokeWidth={1.5} />}
+          icon={<Sparkles className="h-4 w-4" strokeWidth={1.5} />}
           label="Signature packaging"
         />
         <ReassureItem
@@ -200,23 +201,16 @@ export function ProductInfo({ product }: { product: Product }) {
           <AccordionItem value="shipping">
             <AccordionTrigger>Shipping & delivery</AccordionTrigger>
             <AccordionContent>
-              <p>
-                Orders are dispatched from Jakarta within 1–2 business days via
-                JNE or J&T. Standard delivery lands in 2–5 days depending on
-                courier and destination.
-              </p>
-              <p className="mt-3">
-                Silk pieces are wrapped in acid-free tissue and presented in a
-                signature dust bag. Small items ship in a linen-lined kraft box.
-              </p>
+              <p>{FULFILLMENT.pdpAccordion.paragraph1}</p>
+              <p className="mt-3">{FULFILLMENT.pdpAccordion.paragraph2}</p>
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="care">
             <AccordionTrigger>Care & keeping</AccordionTrigger>
             <AccordionContent>
-              Silk should be dry-cleaned or gently hand-washed in cool water.
-              Store folded, away from direct sunlight. Acrylic and paper
-              pieces prefer cool, dry shelves.
+             Hand-wash silk scarves gently in cold water and air dry away 
+             from direct sunlight. Store paper goods in a cool, dry place, 
+             and clean acrylic pieces with a soft cloth to help preserve their finish.
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="returns">

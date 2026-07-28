@@ -31,12 +31,6 @@ export function Hero() {
           animate="visible"
           className="max-w-3xl"
         >
-          <motion.p
-            variants={fadeUp}
-            className="eyebrow text-white/80 mb-6"
-          >
-            Édition Limitée
-          </motion.p>
           <motion.h1
             variants={heroReveal}
             className="font-serif text-white leading-[1.02] tracking-[-0.02em] text-[clamp(2.75rem,7vw,5.75rem)]"
@@ -49,7 +43,7 @@ export function Hero() {
             variants={fadeUp}
             className="mt-8 max-w-xl text-base md:text-lg text-white/80 leading-relaxed"
           >
-            A quiet boutique of thoughtfully made silk, paper, and small
+            A quiet boutique of thoughtfully made silk, paper, and customizable
             objects. Kept in intention of the memories they hold.
           </motion.p>
           <motion.div
@@ -71,21 +65,6 @@ export function Hero() {
               <Link href="/about">Explore Story</Link>
             </Button>
           </motion.div>
-        </motion.div>
-
-        {/* Bottom-right micro caption */}
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          transition={{ delay: 1.2 }}
-          className="hidden md:block absolute right-10 bottom-24 text-right text-white/70 text-xs uppercase tracking-[0.24em]"
-        >
-          Édition Limitée
-          <br />
-          <span className="text-white/50 normal-case tracking-normal text-[13px] italic font-serif mt-1 inline-block">
-            Numbered 001 — 200
-          </span>
         </motion.div>
       </div>
 

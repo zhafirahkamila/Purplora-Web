@@ -1,17 +1,12 @@
 export type Category =
   | "scarves"
-  | "photocards"
-  | "stickers"
-  | "acrylic"
-  | "keyrings"
+  | "freebies"
+  | "accessories"
   | "limited";
 
 export type CollectionSlug =
-  | "seoul-atelier"
-  | "moon-heir"
-  | "muted-bloom"
-  | "amber-hour"
-  | "signature";
+  | "arirang-edition"
+  | "customizable"
 
 export type Product = {
   id: string;
@@ -23,6 +18,7 @@ export type Product = {
   price: number;
   compareAtPrice?: number;
   images: string[];
+  video?: string;
   description: string;
   details?: string[];
   material?: string;

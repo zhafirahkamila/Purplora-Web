@@ -21,7 +21,7 @@ export default function RegisterPage() {
         <div className="absolute bottom-12 left-12 right-12 text-white max-w-md">
           <p className="eyebrow text-white/70 mb-4">Join the atelier</p>
           <p className="font-serif text-3xl leading-snug italic font-light">
-            "Kept in soft company."
+            Kept in soft company.
           </p>
         </div>
       </div>

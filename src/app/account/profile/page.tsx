@@ -16,11 +16,11 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
             <Label>First name</Label>
-            <Input placeholder="Kamila" defaultValue="" />
+            <Input placeholder="Park" defaultValue="" />
           </div>
           <div>
             <Label>Last name</Label>
-            <Input placeholder="Ranjau" defaultValue="" />
+            <Input placeholder="Jimin" defaultValue="" />
           </div>
         </div>
         <div>
@@ -29,7 +29,7 @@ export default function ProfilePage() {
         </div>
         <div>
           <Label>Phone</Label>
-          <Input placeholder="+62 812 3456 7890" defaultValue="" />
+          <Input placeholder="+62 812 xxxx xxxx" defaultValue="" />
         </div>
         <div className="pt-4 flex justify-end">
           <Button size="md" type="button" disabled>

@@ -1,12 +1,13 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Truck } from "lucide-react";
+import { ArrowRight, Truck, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SHIPPING_OPTIONS, getShippingOption } from "@/lib/data/shipping";
 import { useCheckoutStore } from "@/lib/stores/useCheckoutStore";
 import { formatIDR } from "@/lib/format";
+import { FULFILLMENT } from "@/lib/data/fulfillment";
 import { cn } from "@/lib/cn";
 
 export function ShippingSelector() {
@@ -25,6 +26,13 @@ export function ShippingSelector() {
 
   return (
     <div>
+      <div className="mb-6 flex items-start gap-3 rounded-[14px] bg-plum-50 text-plum px-4 py-3.5">
+        <Package className="h-4 w-4 mt-0.5 shrink-0" strokeWidth={1.5} />
+        <p className="text-sm leading-relaxed">
+          {FULFILLMENT.checkoutLeadIn}
+        </p>
+      </div>
+
       <RadioGroup
         value={selected}
         onValueChange={setSelected}

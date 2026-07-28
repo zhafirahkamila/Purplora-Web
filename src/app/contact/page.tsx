@@ -35,17 +35,17 @@ export default function ContactPage() {
             <ContactRow
               icon={<MessageCircle className="h-4 w-4" strokeWidth={1.5} />}
               label="WhatsApp"
-              value="+62 812 3456 7890"
+              value="+62 857 1196 2348"
             />
             <ContactRow
               icon={<MapPin className="h-4 w-4" strokeWidth={1.5} />}
               label="Atelier"
-              value={<>Jakarta · Seoul<br /><span className="text-xs">By appointment only</span></>}
+              value={<>Jakarta · Indonesia<br /><span className="text-xs">By appointment only</span></>}
             />
             <ContactRow
               icon={<Clock className="h-4 w-4" strokeWidth={1.5} />}
               label="Hours"
-              value="Mon — Fri · 10:00 to 18:00 WIB"
+              value="Mon — Fri · 10:00 to 20:00 WIB"
             />
           </ul>
         </div>
@@ -71,7 +71,7 @@ export default function ContactPage() {
                 Thank you — your note is with us.
               </h3>
               <p className="mt-3 text-sm text-ink-muted max-w-sm mx-auto">
-                We'll reply to the email you provided within one business day.
+                We`ll reply to the email you provided within one business day.
               </p>
             </div>
           ) : (

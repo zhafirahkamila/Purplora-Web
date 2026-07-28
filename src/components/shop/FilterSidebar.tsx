@@ -27,19 +27,15 @@ type Props = {
 
 const CATEGORY_LABELS: Record<Category, string> = {
   scarves: "Scarves",
-  photocards: "Photocards",
-  stickers: "Stickers",
-  acrylic: "Acrylic",
-  keyrings: "Keyrings",
+  freebies: "Freebies",
+  accessories: "Accessories",
   limited: "Limited",
 };
 
 const CATS: Category[] = [
   "scarves",
-  "photocards",
-  "stickers",
-  "acrylic",
-  "keyrings",
+  "freebies",
+  "accessories",
   "limited",
 ];
 

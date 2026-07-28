@@ -8,6 +8,7 @@ import { getProductById } from "@/lib/data/products";
 import { formatIDR } from "@/lib/format";
 import { PriceTag } from "@/components/common/PriceTag";
 import { SafeImage } from "@/components/common/SafeImage";
+import { PreOrderNote } from "@/components/common/PreOrderNote";
 import { cn } from "@/lib/cn";
 
 export function OrderSummary({
@@ -120,9 +121,11 @@ export function OrderSummary({
           </div>
         </div>
 
+        <PreOrderNote className="mt-6" />
+
         <Link
           href="/cart"
-          className="mt-6 block text-center text-xs text-plum hover:text-plum-700 uppercase tracking-[0.16em]"
+          className="mt-4 block text-center text-xs text-plum hover:text-plum-700 uppercase tracking-[0.16em]"
         >
           Edit bag
         </Link>

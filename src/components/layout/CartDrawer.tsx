@@ -16,6 +16,7 @@ import { useCartStore, useCartSubtotal } from "@/lib/stores/useCartStore";
 import { useUiStore } from "@/lib/stores/useUiStore";
 import { getProductById } from "@/lib/data/products";
 import { SafeImage } from "@/components/common/SafeImage";
+import { PreOrderNote } from "@/components/common/PreOrderNote";
 
 export function CartDrawer() {
   const open = useUiStore((s) => s.cartOpen);
@@ -136,9 +137,7 @@ export function CartDrawer() {
                 </span>
                 <PriceTag price={subtotal} size="lg" />
               </div>
-              <p className="text-xs text-ink-muted mb-4">
-                Shipping and taxes calculated at checkout.
-              </p>
+              <PreOrderNote className="mb-4" includeTaxesLine />
               <div className="flex flex-col gap-2">
                 <Button
                   size="lg"
