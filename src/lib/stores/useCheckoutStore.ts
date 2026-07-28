@@ -1,38 +1,27 @@
 "use client";
 import { create } from "zustand";
-import type { Address, PaymentMethod, ShippingOption } from "@/lib/types";
+import type { PaymentMethod } from "@/lib/types";
+
+// Ephemeral checkout state — never persisted. Cleared after order placement
+// or explicit reset. Addresses are server-owned (addressesApi); the store
+// only tracks which saved-address id the user picked for this checkout.
 
 type CheckoutState = {
-  guest: boolean;
-  address: Address | null;
-  shipping: ShippingOption | null;
+  addressId: number | null;
   payment: PaymentMethod | null;
-  proofFileName: string | null;
-  setGuest: (guest: boolean) => void;
-  setAddress: (address: Address) => void;
-  setShipping: (shipping: ShippingOption) => void;
-  setPayment: (payment: PaymentMethod) => void;
-  setProof: (fileName: string | null) => void;
+  note: string;
+  setAddressId: (id: number | null) => void;
+  setPayment: (payment: PaymentMethod | null) => void;
+  setNote: (note: string) => void;
   reset: () => void;
 };
 
 export const useCheckoutStore = create<CheckoutState>((set) => ({
-  guest: true,
-  address: null,
-  shipping: null,
+  addressId: null,
   payment: null,
-  proofFileName: null,
-  setGuest: (guest) => set({ guest }),
-  setAddress: (address) => set({ address }),
-  setShipping: (shipping) => set({ shipping }),
+  note: "",
+  setAddressId: (addressId) => set({ addressId }),
   setPayment: (payment) => set({ payment }),
-  setProof: (proofFileName) => set({ proofFileName }),
-  reset: () =>
-    set({
-      guest: true,
-      address: null,
-      shipping: null,
-      payment: null,
-      proofFileName: null,
-    }),
+  setNote: (note) => set({ note }),
+  reset: () => set({ addressId: null, payment: null, note: "" }),
 }));

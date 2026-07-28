@@ -1,64 +1,68 @@
 "use client";
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import type { CartItem } from "@/lib/types";
-import { getProductById } from "@/lib/data/products";
+import type { CartLine } from "@/lib/types";
+import * as cartApi from "@/lib/api/cart";
+import { ApiError } from "@/lib/api/client";
 
 type CartState = {
-  items: CartItem[];
-  add: (productId: string, qty?: number) => void;
-  updateQty: (productId: string, qty: number) => void;
-  remove: (productId: string) => void;
-  clear: () => void;
+  items: CartLine[];
+  total: number;
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+  add: (
+    productId: number,
+    quantity?: number,
+    options?: { option_name: string; option_value: string }[]
+  ) => Promise<void>;
+  updateQty: (id: number, quantity: number) => Promise<void>;
+  remove: (id: number) => Promise<void>;
+  clear: () => Promise<void>;
+  reset: () => void;
 };
 
-export const useCartStore = create<CartState>()(
-  persist(
-    (set) => ({
-      items: [],
-      add: (productId, qty = 1) =>
-        set((state) => {
-          const existing = state.items.find((i) => i.productId === productId);
-          if (existing) {
-            return {
-              items: state.items.map((i) =>
-                i.productId === productId ? { ...i, qty: i.qty + qty } : i
-              ),
-            };
-          }
-          return { items: [...state.items, { productId, qty }] };
-        }),
-      updateQty: (productId, qty) =>
-        set((state) => ({
-          items:
-            qty <= 0
-              ? state.items.filter((i) => i.productId !== productId)
-              : state.items.map((i) =>
-                  i.productId === productId ? { ...i, qty } : i
-                ),
-        })),
-      remove: (productId) =>
-        set((state) => ({
-          items: state.items.filter((i) => i.productId !== productId),
-        })),
-      clear: () => set({ items: [] }),
-    }),
-    {
-      name: "purplora-cart",
-      storage: createJSONStorage(() => localStorage),
+export const useCartStore = create<CartState>()((set) => ({
+  items: [],
+  total: 0,
+  loading: false,
+  error: null,
+  refresh: async () => {
+    set({ loading: true, error: null });
+    try {
+      const snap = await cartApi.get();
+      set({ items: snap.items, total: snap.total, loading: false });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Failed to load cart.";
+      set({ loading: false, error: message });
     }
-  )
-);
+  },
+  add: async (productId, quantity = 1, options) => {
+    const snap = await cartApi.add(productId, quantity, options);
+    set({ items: snap.items, total: snap.total });
+  },
+  updateQty: async (id, quantity) => {
+    const snap =
+      quantity <= 0
+        ? await cartApi.remove(id)
+        : await cartApi.updateQuantity(id, quantity);
+    set({ items: snap.items, total: snap.total });
+  },
+  remove: async (id) => {
+    const snap = await cartApi.remove(id);
+    set({ items: snap.items, total: snap.total });
+  },
+  clear: async () => {
+    const snap = await cartApi.clear();
+    set({ items: snap.items, total: snap.total });
+  },
+  reset: () => set({ items: [], total: 0, error: null }),
+}));
 
-export function useCartSubtotal() {
+export function useCartCount(): number {
   const items = useCartStore((s) => s.items);
-  return items.reduce((sum, item) => {
-    const p = getProductById(item.productId);
-    return sum + (p?.price ?? 0) * item.qty;
-  }, 0);
+  return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
-export function useCartCount() {
-  const items = useCartStore((s) => s.items);
-  return items.reduce((sum, item) => sum + item.qty, 0);
+export function useCartSubtotal(): number {
+  return useCartStore((s) => s.total);
 }

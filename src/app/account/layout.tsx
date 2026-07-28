@@ -1,4 +1,5 @@
 import { AccountNav } from "@/components/account/AccountNav";
+import { AccountGuard } from "@/components/account/AccountGuard";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 
 export default function AccountLayout({
@@ -14,7 +15,9 @@ export default function AccountLayout({
       />
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-10 lg:gap-16">
         <AccountNav />
-        <div>{children}</div>
+        <div>
+          <AccountGuard>{children}</AccountGuard>
+        </div>
       </div>
     </div>
   );

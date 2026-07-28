@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Heart, ShoppingBag, Check } from "lucide-react";
 import { motion } from "framer-motion";
 import type { Product } from "@/lib/types";
@@ -11,8 +12,10 @@ import { SafeImage } from "@/components/common/SafeImage";
 import { useCartStore } from "@/lib/stores/useCartStore";
 import { useWishlistStore } from "@/lib/stores/useWishlistStore";
 import { useUiStore } from "@/lib/stores/useUiStore";
+import { useAuthStore } from "@/lib/stores/useAuthStore";
 import { toast } from "@/components/ui/toaster";
 import { fadeUp } from "@/lib/motion";
+import { ApiError } from "@/lib/api/client";
 
 type Props = {
   product: Product;
@@ -21,31 +24,66 @@ type Props = {
 };
 
 export function ProductCard({ product, layout = "default", index = 0 }: Props) {
+  const router = useRouter();
   const [added, setAdded] = React.useState(false);
-  const add = useCartStore((s) => s.add);
+  const [busy, setBusy] = React.useState(false);
+  const addToCart = useCartStore((s) => s.add);
   const openCart = useUiStore((s) => s.openCart);
-  const wishlisted = useWishlistStore((s) => s.ids.includes(product.id));
-  const toggleWishlist = useWishlistStore((s) => s.toggle);
+  const wishlisted = useWishlistStore((s) =>
+    s.items.some((i) => i.productId === product.id)
+  );
+  const addWish = useWishlistStore((s) => s.add);
+  const removeWish = useWishlistStore((s) => s.remove);
+  const token = useAuthStore((s) => s.token);
 
-  const quickAdd = (e: React.MouseEvent) => {
+  const requireAuth = () => {
+    if (token) return true;
+    router.push(`/login?next=/shop/${product.slug}`);
+    toast({ title: "Sign in to continue", variant: "default" });
+    return false;
+  };
+
+  const quickAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    add(product.id, 1);
-    setAdded(true);
-    toast({
-      title: "Added to bag",
-      description: product.name,
-      variant: "success",
-    });
-    setTimeout(() => setAdded(false), 1200);
-    setTimeout(() => openCart(), 400);
+    if (!requireAuth()) return;
+    try {
+      setBusy(true);
+      await addToCart(product.id, 1);
+      setAdded(true);
+      toast({
+        title: "Added to bag",
+        description: product.name,
+        variant: "success",
+      });
+      setTimeout(() => setAdded(false), 1200);
+      setTimeout(() => openCart(), 400);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't add to bag.";
+      toast({ title: message, variant: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleWishlist = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!requireAuth()) return;
+    try {
+      if (wishlisted) await removeWish(product.id);
+      else await addWish(product.id);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't update wishlist.";
+      toast({ title: message, variant: "error" });
+    }
   };
 
   const badge =
-    product.isLimited && "Limited" ||
-    product.isNew && "New" ||
-    product.compareAtPrice && "Offer" ||
-    product.isBestSeller && "Bestseller";
+    (product.isLimited && "Limited") ||
+    (product.isNew && "New") ||
+    (product.compareAtPrice && "Offer") ||
+    (product.isBestSeller && "Bestseller");
 
   const badgeVariant: React.ComponentProps<typeof Badge>["variant"] =
     product.isLimited ? "limited" : product.compareAtPrice ? "outline" : "soft";
@@ -84,22 +122,16 @@ export function ProductCard({ product, layout = "default", index = 0 }: Props) {
           />
         )}
 
-        {/* Badge */}
         {badge && (
           <div className="absolute top-4 left-4">
             <Badge variant={badgeVariant}>{badge}</Badge>
           </div>
         )}
 
-        {/* Wishlist */}
         <button
           type="button"
           aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleWishlist(product.id);
-          }}
+          onClick={toggleWishlist}
           className={cn(
             "absolute top-3 right-3 h-9 w-9 rounded-full bg-white/85 backdrop-blur-md flex items-center justify-center shadow-[0_1px_2px_rgba(46,42,51,0.06)] transition-all duration-300",
             "opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0",
@@ -115,12 +147,11 @@ export function ProductCard({ product, layout = "default", index = 0 }: Props) {
           />
         </button>
 
-        {/* Quick add */}
         <div className="absolute inset-x-3 bottom-3 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
           <button
             type="button"
             onClick={quickAdd}
-            disabled={product.stock === 0}
+            disabled={product.stock === 0 || busy}
             className={cn(
               "w-full h-11 rounded-[12px] bg-white/95 backdrop-blur-md text-ink text-xs uppercase tracking-[0.16em] font-medium flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(46,42,51,0.10)] hover:bg-plum hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             )}
@@ -141,7 +172,6 @@ export function ProductCard({ product, layout = "default", index = 0 }: Props) {
           </button>
         </div>
 
-        {/* Low-stock hint */}
         {product.stock > 0 && product.stock <= 5 && (
           <div className="absolute bottom-3 left-3 text-[10px] uppercase tracking-[0.16em] bg-white/85 backdrop-blur-md px-2.5 py-1 rounded-full text-ink transition-opacity group-hover:opacity-0">
             Only {product.stock} left

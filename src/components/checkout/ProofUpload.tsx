@@ -1,32 +1,76 @@
 "use client";
 import * as React from "react";
-import { UploadCloud, X, Image as ImageIcon } from "lucide-react";
-import { useCheckoutStore } from "@/lib/stores/useCheckoutStore";
+import { UploadCloud, X, Image as ImageIcon, Check, Loader2 } from "lucide-react";
+import * as paymentsApi from "@/lib/api/payments";
+import type { PaymentMethod } from "@/lib/types";
+import { toast } from "@/components/ui/toaster";
+import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
-export function ProofUpload() {
+type Props = {
+  orderId: number;
+  paymentMethod?: PaymentMethod;
+  onUploaded?: () => void;
+};
+
+export function ProofUpload({ orderId, paymentMethod, onUploaded }: Props) {
   const [dragging, setDragging] = React.useState(false);
   const [preview, setPreview] = React.useState<string | null>(null);
+  const [fileName, setFileName] = React.useState<string | null>(null);
+  const [uploading, setUploading] = React.useState(false);
+  const [uploaded, setUploaded] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const setProof = useCheckoutStore((s) => s.setProof);
-  const proofFileName = useCheckoutStore((s) => s.proofFileName);
 
-  const handleFile = (file: File | null) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return;
-    setProof(file.name);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
+  const revokePreview = () => {
+    if (preview) URL.revokeObjectURL(preview);
   };
 
+  React.useEffect(() => {
+    return () => {
+      revokePreview();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const clear = () => {
-    setProof(null);
-    if (preview) URL.revokeObjectURL(preview);
+    setFileName(null);
+    setUploaded(false);
+    revokePreview();
     setPreview(null);
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  if (proofFileName && preview) {
+  const handleFile = async (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please choose an image file.", variant: "error" });
+      return;
+    }
+    revokePreview();
+    setPreview(URL.createObjectURL(file));
+    setFileName(file.name);
+    setUploaded(false);
+
+    setUploading(true);
+    try {
+      await paymentsApi.uploadProof(orderId, file, paymentMethod);
+      setUploaded(true);
+      toast({
+        title: "Proof uploaded",
+        description: "We'll verify your payment within 1 × 24 hours.",
+        variant: "success",
+      });
+      onUploaded?.();
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Upload failed.";
+      toast({ title: message, variant: "error" });
+      clear();
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (fileName && preview) {
     return (
       <div className="rounded-[18px] border border-line bg-white p-5 flex items-center gap-4">
         <div className="relative h-20 w-20 rounded-[10px] overflow-hidden bg-plum-50 shrink-0">
@@ -38,15 +82,37 @@ export function ProofUpload() {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm text-ink truncate">{proofFileName}</div>
-          <div className="text-xs text-ink-muted mt-1">
-            Attached · will be sent with your order
+          <div className="text-sm text-ink truncate">{fileName}</div>
+          <div
+            className={cn(
+              "text-xs mt-1 inline-flex items-center gap-1.5",
+              uploading
+                ? "text-ink-muted"
+                : uploaded
+                ? "text-success"
+                : "text-ink-muted"
+            )}
+          >
+            {uploading ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />
+                Uploading…
+              </>
+            ) : uploaded ? (
+              <>
+                <Check className="h-3 w-3" strokeWidth={2} />
+                Sent to atelier
+              </>
+            ) : (
+              "Attached"
+            )}
           </div>
         </div>
         <button
           type="button"
           onClick={clear}
-          className="text-ink-muted hover:text-error p-1.5"
+          disabled={uploading}
+          className="text-ink-muted hover:text-error p-1.5 disabled:opacity-50"
           aria-label="Remove"
         >
           <X className="h-4 w-4" strokeWidth={1.5} />
@@ -66,7 +132,7 @@ export function ProofUpload() {
         e.preventDefault();
         setDragging(false);
         const file = e.dataTransfer.files[0];
-        handleFile(file);
+        void handleFile(file);
       }}
       className={cn(
         "relative flex flex-col items-center justify-center rounded-[18px] border-2 border-dashed p-10 cursor-pointer transition-all text-center",
@@ -79,7 +145,7 @@ export function ProofUpload() {
         ref={inputRef}
         type="file"
         accept="image/*"
-        onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+        onChange={(e) => void handleFile(e.target.files?.[0] ?? null)}
         className="sr-only"
       />
       <div className="h-12 w-12 rounded-full bg-plum-50 text-plum flex items-center justify-center mb-4">

@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteChromeHeader, SiteChromeFooter } from "@/components/layout/SiteChrome";
 import { AnnouncementBar } from "@/components/common/AnnouncementBar";
 import { Toaster } from "@/components/ui/toaster";
+import { AuthBootstrap } from "@/components/auth/AuthBootstrap";
 
 const playfair = Playfair_Display({
   variable: "--font-playfair",
@@ -46,6 +47,7 @@ export default function RootLayout({
       className={`${playfair.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ivory text-ink pt-8">
+        <AuthBootstrap />
         <AnnouncementBar />
         <SiteChromeHeader />
         <main className="flex-1">{children}</main>

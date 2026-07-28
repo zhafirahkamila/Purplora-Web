@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Copy, Check, Landmark, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ProofUpload } from "./ProofUpload";
 import { useCheckoutStore } from "@/lib/stores/useCheckoutStore";
 import { BCA_ACCOUNT, QRIS } from "@/lib/data/payment";
 import type { PaymentMethod } from "@/lib/types";
@@ -16,7 +15,8 @@ export function PaymentSelector() {
   const router = useRouter();
   const payment = useCheckoutStore((s) => s.payment);
   const setPayment = useCheckoutStore((s) => s.setPayment);
-  const proofFileName = useCheckoutStore((s) => s.proofFileName);
+  const note = useCheckoutStore((s) => s.note);
+  const setNote = useCheckoutStore((s) => s.setNote);
 
   const [method, setMethod] = React.useState<PaymentMethod>(payment ?? "qris");
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -32,8 +32,6 @@ export function PaymentSelector() {
     }
   };
 
-  const canProceed = Boolean(proofFileName);
-
   const onNext = () => {
     setPayment(method);
     router.push("/checkout/review");
@@ -41,7 +39,6 @@ export function PaymentSelector() {
 
   return (
     <div className="space-y-10">
-      {/* Method */}
       <RadioGroup
         value={method}
         onValueChange={(v) => setMethod(v as PaymentMethod)}
@@ -63,7 +60,6 @@ export function PaymentSelector() {
         />
       </RadioGroup>
 
-      {/* Method detail */}
       <div className="rounded-[18px] border border-line bg-white p-6 md:p-10">
         {method === "qris" ? (
           <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-8 items-center">
@@ -83,8 +79,8 @@ export function PaymentSelector() {
                 {QRIS.note}
               </p>
               <p className="mt-3 text-sm text-ink-muted">
-                Once payment is complete, upload the screenshot below and we'll
-                take care of the rest.
+                Place your order first, then upload the payment screenshot on
+                the confirmation screen.
               </p>
             </div>
           </div>
@@ -92,8 +88,9 @@ export function PaymentSelector() {
           <div>
             <h3 className="font-serif text-2xl text-ink">Transfer to BCA</h3>
             <p className="mt-3 text-sm text-ink-muted">
-              Use exactly this account. Include your order number in the
-              transfer note if possible.
+              Place your order first — you&apos;ll receive an order number to
+              include in the transfer note, then upload proof on the
+              confirmation screen.
             </p>
             <dl className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               <BankRow
@@ -127,18 +124,19 @@ export function PaymentSelector() {
         )}
       </div>
 
-      {/* Proof upload */}
       <div>
-        <div className="eyebrow mb-4">Upload proof of payment</div>
-        <ProofUpload />
-        <p className="mt-3 text-xs text-ink-muted">
-          Screenshot from your banking app or wallet — we verify within 1 × 24
-          hours.
-        </p>
+        <div className="eyebrow mb-3">Note for the atelier (optional)</div>
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Anything we should know? Gift wrap, address details, etc."
+          rows={3}
+          className="w-full rounded-[14px] border border-line bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none focus:border-plum resize-y"
+        />
       </div>
 
       <div className="flex justify-end">
-        <Button size="lg" onClick={onNext} disabled={!canProceed}>
+        <Button size="lg" onClick={onNext}>
           Review your order
           <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
         </Button>

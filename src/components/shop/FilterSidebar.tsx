@@ -6,63 +6,54 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { formatIDR } from "@/lib/format";
-import type { Category, CollectionSlug } from "@/lib/types";
-import { COLLECTIONS } from "@/lib/data/collections";
-import { priceRange } from "@/lib/data/products";
+import type { Category } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 export type Filters = {
-  categories: Category[];
-  collections: CollectionSlug[];
+  categorySlugs: string[];
+  collections: string[];
   inStockOnly: boolean;
   priceMax: number;
 };
 
 type Props = {
   value: Filters;
+  categories: Category[];
+  maxPrice: number;
   onChange: (next: Filters) => void;
   onReset: () => void;
   className?: string;
 };
 
-const CATEGORY_LABELS: Record<Category, string> = {
-  scarves: "Scarves",
-  freebies: "Freebies",
-  accessories: "Accessories",
-  limited: "Limited",
-};
-
-const CATS: Category[] = [
-  "scarves",
-  "freebies",
-  "accessories",
-  "limited",
-];
-
-export function FilterSidebar({ value, onChange, onReset, className }: Props) {
-  const { max: maxPrice } = priceRange();
+export function FilterSidebar({
+  value,
+  categories,
+  maxPrice,
+  onChange,
+  onReset,
+  className,
+}: Props) {
   const [local, setLocal] = React.useState(value.priceMax);
-  React.useEffect(() => setLocal(value.priceMax), [value.priceMax]);
+  // Sync local slider state when the committed filter value changes from
+  // outside (URL/params reset). Setting state during render is the React 19
+  // recommended pattern for prop-derived state.
+  const [lastPropMax, setLastPropMax] = React.useState(value.priceMax);
+  if (lastPropMax !== value.priceMax) {
+    setLastPropMax(value.priceMax);
+    setLocal(value.priceMax);
+  }
 
-  const toggleCategory = (c: Category) => {
+  const toggleCategory = (slug: string) => {
     onChange({
       ...value,
-      categories: value.categories.includes(c)
-        ? value.categories.filter((x) => x !== c)
-        : [...value.categories, c],
-    });
-  };
-  const toggleCollection = (s: CollectionSlug) => {
-    onChange({
-      ...value,
-      collections: value.collections.includes(s)
-        ? value.collections.filter((x) => x !== s)
-        : [...value.collections, s],
+      categorySlugs: value.categorySlugs.includes(slug)
+        ? value.categorySlugs.filter((x) => x !== slug)
+        : [...value.categorySlugs, slug],
     });
   };
 
   const activeCount =
-    value.categories.length +
+    value.categorySlugs.length +
     value.collections.length +
     (value.inStockOnly ? 1 : 0) +
     (value.priceMax < maxPrice ? 1 : 0);
@@ -84,43 +75,27 @@ export function FilterSidebar({ value, onChange, onReset, className }: Props) {
       </div>
 
       <FilterGroup label="Category">
-        <ul className="space-y-3">
-          {CATS.map((c) => (
-            <li key={c} className="flex items-center gap-3">
-              <Checkbox
-                id={`cat-${c}`}
-                checked={value.categories.includes(c)}
-                onCheckedChange={() => toggleCategory(c)}
-              />
-              <label
-                htmlFor={`cat-${c}`}
-                className="text-sm text-ink hover:text-plum transition-colors cursor-pointer"
-              >
-                {CATEGORY_LABELS[c]}
-              </label>
-            </li>
-          ))}
-        </ul>
-      </FilterGroup>
-
-      <FilterGroup label="Collection">
-        <ul className="space-y-3">
-          {COLLECTIONS.map((col) => (
-            <li key={col.slug} className="flex items-center gap-3">
-              <Checkbox
-                id={`col-${col.slug}`}
-                checked={value.collections.includes(col.slug)}
-                onCheckedChange={() => toggleCollection(col.slug)}
-              />
-              <label
-                htmlFor={`col-${col.slug}`}
-                className="text-sm text-ink hover:text-plum transition-colors cursor-pointer"
-              >
-                {col.name}
-              </label>
-            </li>
-          ))}
-        </ul>
+        {categories.length === 0 ? (
+          <p className="text-xs text-ink-muted">Loading…</p>
+        ) : (
+          <ul className="space-y-3">
+            {categories.map((c) => (
+              <li key={c.id} className="flex items-center gap-3">
+                <Checkbox
+                  id={`cat-${c.slug}`}
+                  checked={value.categorySlugs.includes(c.slug)}
+                  onCheckedChange={() => toggleCategory(c.slug)}
+                />
+                <label
+                  htmlFor={`cat-${c.slug}`}
+                  className="text-sm text-ink hover:text-plum transition-colors cursor-pointer"
+                >
+                  {c.name}
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
       </FilterGroup>
 
       <FilterGroup label="Availability">
@@ -153,9 +128,7 @@ export function FilterSidebar({ value, onChange, onReset, className }: Props) {
           />
           <div className="flex items-center justify-between mt-4 text-xs text-ink-muted tabular-nums">
             <span>{formatIDR(0)}</span>
-            <span className="text-ink">
-              Up to {formatIDR(local)}
-            </span>
+            <span className="text-ink">Up to {formatIDR(local)}</span>
           </div>
         </div>
       </FilterGroup>

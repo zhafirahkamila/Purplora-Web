@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Hero } from "@/components/home/Hero";
 import { FeaturedCollections } from "@/components/home/FeaturedCollections";
 import { NewArrivals } from "@/components/home/NewArrivals";
@@ -11,8 +12,12 @@ export default function HomePage() {
     <>
       <Hero />
       <FeaturedCollections />
-      <NewArrivals />
-      <BestSellers />
+      <Suspense fallback={null}>
+        <NewArrivals />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BestSellers />
+      </Suspense>
       <BrandStory />
       <InstagramGrid />
       <NewsletterBlock />

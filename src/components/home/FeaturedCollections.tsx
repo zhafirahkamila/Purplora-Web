@@ -6,31 +6,33 @@ import { SectionHeader } from "@/components/common/SectionHeader";
 import { fadeUp, stagger } from "@/lib/motion";
 import { SafeImage } from "@/components/common/SafeImage";
 
+// Editorial tiles — labels/hrefs are curated; filtering happens on /shop and
+// falls back to "no matches" gracefully if the slug isn't in the DB.
 const CATEGORIES = [
   {
     label: "Scarves",
-    href: "/shop?category=scarves",
+    href: "/shop?categorySlug=scarves",
     image:
       "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?auto=format&fit=crop&w=1200&q=80",
     caption: "Silk & serigraphy",
   },
   {
     label: "Freebies",
-    href: "/shop?category=freebies",
+    href: "/shop?categorySlug=freebies",
     image:
       "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=1200&q=80",
     caption: "Concert freebies",
   },
   {
     label: "Accessories",
-    href: "/shop?category=acrylic",
+    href: "/shop?categorySlug=accessories",
     image:
       "https://images.unsplash.com/photo-1611085583191-a3b181a88401?auto=format&fit=crop&w=1200&q=80",
     caption: "Customizable objects",
   },
   {
     label: "Limited Editions",
-    href: "/shop?category=limited",
+    href: "/shop?categorySlug=limited",
     image:
       "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=format&fit=crop&w=1200&q=80",
     caption: "Archived after release",

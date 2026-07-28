@@ -1,26 +1,79 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Minus, Plus, X, ArrowRight } from "lucide-react";
+import { Minus, Plus, X, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PriceTag } from "@/components/common/PriceTag";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useCartStore, useCartSubtotal } from "@/lib/stores/useCartStore";
-import { getProductById } from "@/lib/data/products";
+import { useAuthStore } from "@/lib/stores/useAuthStore";
 import { SafeImage } from "@/components/common/SafeImage";
 import { PreOrderNote } from "@/components/common/PreOrderNote";
 import { formatIDR } from "@/lib/format";
+import { SHIPPING_FEE } from "@/lib/shipping";
+import { toast } from "@/components/ui/toaster";
+import { ApiError } from "@/lib/api/client";
 
 export function CartClient() {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const token = useAuthStore((s) => s.token);
   const items = useCartStore((s) => s.items);
+  const loading = useCartStore((s) => s.loading);
   const updateQty = useCartStore((s) => s.updateQty);
   const remove = useCartStore((s) => s.remove);
   const subtotal = useCartSubtotal();
 
-  if (!mounted) return null;
+  const [pending, setPending] = React.useState<Record<number, boolean>>({});
+
+  const change = async (id: number, next: number) => {
+    setPending((p) => ({ ...p, [id]: true }));
+    try {
+      await updateQty(id, next);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't update quantity.";
+      toast({ title: message, variant: "error" });
+    } finally {
+      setPending((p) => ({ ...p, [id]: false }));
+    }
+  };
+
+  const drop = async (id: number) => {
+    setPending((p) => ({ ...p, [id]: true }));
+    try {
+      await remove(id);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't remove item.";
+      toast({ title: message, variant: "error" });
+    } finally {
+      setPending((p) => ({ ...p, [id]: false }));
+    }
+  };
+
+  if (!hydrated) return null;
+
+  if (!token) {
+    return (
+      <EmptyState
+        variant="cart"
+        title="Sign in to view your bag"
+        description="Your bag travels with your account so it's always waiting when you return."
+        action={
+          <Button size="lg" asChild>
+            <Link href="/login?next=/cart">Sign in</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (loading && items.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-24 text-ink-muted">
+        <Loader2 className="h-4 w-4 mr-2 animate-spin" strokeWidth={1.5} />
+        Loading your bag…
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -35,8 +88,7 @@ export function CartClient() {
     );
   }
 
-  const estShipping = subtotal > 500000 ? 0 : 22000;
-  const total = subtotal + estShipping;
+  const total = subtotal + SHIPPING_FEE;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-12 lg:gap-16">
@@ -49,20 +101,20 @@ export function CartClient() {
         </div>
         <ul>
           {items.map((item) => {
-            const p = getProductById(item.productId);
-            if (!p) return null;
+            const isPending = pending[item.id];
+            const href = item.slug ? `/shop/${item.slug}` : "/shop";
             return (
               <li
-                key={item.productId}
+                key={item.id}
                 className="grid grid-cols-[80px_1fr] md:grid-cols-[100px_1fr_120px_120px_40px] gap-4 md:gap-6 py-6 border-b border-line items-center"
               >
                 <Link
-                  href={`/shop/${p.slug}`}
+                  href={href}
                   className="relative h-24 w-20 md:h-28 md:w-24 rounded-[14px] overflow-hidden bg-plum-50"
                 >
                   <SafeImage
-                    src={p.images[0]}
-                    alt={p.name}
+                    src={item.thumbnail}
+                    alt={item.productName}
                     fill
                     sizes="100px"
                     className="object-cover"
@@ -70,33 +122,35 @@ export function CartClient() {
                 </Link>
                 <div className="min-w-0">
                   <Link
-                    href={`/shop/${p.slug}`}
+                    href={href}
                     className="font-serif text-lg text-ink hover:text-plum transition-colors leading-snug"
                   >
-                    {p.name}
+                    {item.productName}
                   </Link>
-                  {p.subtitle && (
-                    <div className="text-sm text-ink-muted mt-1">
-                      {p.subtitle}
+                  {item.options.length > 0 && (
+                    <div className="text-xs text-ink-muted mt-1">
+                      {item.options.map((o) => `${o.name}: ${o.value}`).join(" · ")}
                     </div>
                   )}
                   <div className="mt-2 md:hidden">
-                    <PriceTag price={p.price} size="sm" />
+                    <PriceTag price={item.price} size="sm" />
                   </div>
 
                   {/* Mobile qty + remove */}
                   <div className="mt-4 flex items-center justify-between md:hidden">
                     <QtyControl
-                      value={item.qty}
-                      onChange={(n) => updateQty(item.productId, n)}
+                      value={item.quantity}
+                      onChange={(n) => change(item.id, n)}
+                      disabled={isPending}
                     />
                     <div className="flex items-center gap-4">
-                      <PriceTag price={p.price * item.qty} size="sm" />
+                      <PriceTag price={item.price * item.quantity} size="sm" />
                       <button
                         type="button"
                         aria-label="Remove"
-                        onClick={() => remove(item.productId)}
-                        className="text-ink-muted hover:text-error p-1"
+                        onClick={() => drop(item.id)}
+                        disabled={isPending}
+                        className="text-ink-muted hover:text-error p-1 disabled:opacity-50"
                       >
                         <X className="h-4 w-4" strokeWidth={1.5} />
                       </button>
@@ -106,18 +160,20 @@ export function CartClient() {
                 {/* Desktop cells */}
                 <div className="hidden md:flex justify-center">
                   <QtyControl
-                    value={item.qty}
-                    onChange={(n) => updateQty(item.productId, n)}
+                    value={item.quantity}
+                    onChange={(n) => change(item.id, n)}
+                    disabled={isPending}
                   />
                 </div>
                 <div className="hidden md:block text-right">
-                  <PriceTag price={p.price * item.qty} size="md" />
+                  <PriceTag price={item.price * item.quantity} size="md" />
                 </div>
                 <button
                   type="button"
                   aria-label="Remove"
-                  onClick={() => remove(item.productId)}
-                  className="hidden md:flex justify-end text-ink-muted hover:text-error p-1"
+                  onClick={() => drop(item.id)}
+                  disabled={isPending}
+                  className="hidden md:flex justify-end text-ink-muted hover:text-error p-1 disabled:opacity-50"
                 >
                   <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
@@ -142,15 +198,7 @@ export function CartClient() {
           <h2 className="font-serif text-2xl text-ink">Order summary</h2>
           <dl className="mt-6 space-y-4 text-sm">
             <Row label="Subtotal" value={formatIDR(subtotal)} />
-            <Row
-              label="Estimated shipping"
-              value={estShipping === 0 ? "Free" : formatIDR(estShipping)}
-              helper={
-                subtotal <= 500000
-                  ? `Free shipping over ${formatIDR(500000)}`
-                  : undefined
-              }
-            />
+            <Row label="Shipping" value={formatIDR(SHIPPING_FEE)} helper="Flat rate" />
             <div className="h-px bg-line my-2" />
             <div className="flex items-baseline justify-between">
               <dt className="eyebrow">Total</dt>
@@ -185,9 +233,11 @@ export function CartClient() {
 function QtyControl({
   value,
   onChange,
+  disabled,
 }: {
   value: number;
   onChange: (n: number) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="inline-flex items-center border border-line rounded-full h-10">
@@ -195,7 +245,8 @@ function QtyControl({
         type="button"
         aria-label="Decrease"
         onClick={() => onChange(value - 1)}
-        className="h-10 w-10 flex items-center justify-center text-ink-muted hover:text-plum"
+        disabled={disabled}
+        className="h-10 w-10 flex items-center justify-center text-ink-muted hover:text-plum disabled:opacity-50"
       >
         <Minus className="h-3 w-3" strokeWidth={1.5} />
       </button>
@@ -204,7 +255,8 @@ function QtyControl({
         type="button"
         aria-label="Increase"
         onClick={() => onChange(value + 1)}
-        className="h-10 w-10 flex items-center justify-center text-ink-muted hover:text-plum"
+        disabled={disabled}
+        className="h-10 w-10 flex items-center justify-center text-ink-muted hover:text-plum disabled:opacity-50"
       >
         <Plus className="h-3 w-3" strokeWidth={1.5} />
       </button>

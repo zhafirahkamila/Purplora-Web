@@ -3,10 +3,19 @@ import { ArrowRight } from "lucide-react";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { ProductGrid } from "@/components/shop/ProductGrid";
 import { Button } from "@/components/ui/button";
-import { getBestSellers } from "@/lib/data/products";
+import * as productsApi from "@/lib/api/products";
+import type { Product } from "@/lib/types";
 
-export function BestSellers() {
-  const items = getBestSellers(4);
+export async function BestSellers() {
+  let items: Product[] = [];
+  try {
+    items = await productsApi.bestSellers(4);
+  } catch {
+    return null;
+  }
+
+  if (items.length === 0) return null;
+
   return (
     <section className="py-24 md:py-32 bg-ivory">
       <div className="container-boutique">

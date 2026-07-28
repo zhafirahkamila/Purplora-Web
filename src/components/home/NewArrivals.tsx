@@ -3,10 +3,19 @@ import { ArrowRight } from "lucide-react";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { ProductGrid } from "@/components/shop/ProductGrid";
 import { Button } from "@/components/ui/button";
-import { getNewArrivals } from "@/lib/data/products";
+import * as productsApi from "@/lib/api/products";
+import type { Product } from "@/lib/types";
 
-export function NewArrivals() {
-  const items = getNewArrivals(8);
+export async function NewArrivals() {
+  let items: Product[] = [];
+  try {
+    items = await productsApi.newArrivals(8);
+  } catch {
+    // Backend unreachable — render nothing rather than crashing the page.
+    return null;
+  }
+
+  if (items.length === 0) return null;
 
   return (
     <section className="py-24 md:py-32 bg-white">

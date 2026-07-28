@@ -23,8 +23,9 @@ type Props = Omit<ImageProps, "onError"> & {
 export function SafeImage({ src, alt, className, fallbackClassName, ...rest }: Props) {
   const [errored, setErrored] = React.useState(false);
   const key = typeof src === "string" ? hashKey(src) : 0;
+  const missing = typeof src === "string" && !src.trim();
 
-  if (errored) {
+  if (errored || missing) {
     return (
       <div
         aria-label={alt}

@@ -4,32 +4,29 @@ import { useRouter } from "next/navigation";
 import { Stepper } from "@/components/checkout/Stepper";
 import { PaymentSelector } from "@/components/checkout/PaymentSelector";
 import { useCheckoutStore } from "@/lib/stores/useCheckoutStore";
+import { useRequireAuth } from "@/lib/hooks/useRequireAuth";
 import { formatIDR } from "@/lib/format";
+import { SHIPPING_FEE } from "@/lib/shipping";
 import { useCartSubtotal } from "@/lib/stores/useCartStore";
 
 export default function PaymentPage() {
   const router = useRouter();
-  const shipping = useCheckoutStore((s) => s.shipping);
-  const address = useCheckoutStore((s) => s.address);
+  const { hydrated, authed } = useRequireAuth();
+  const addressId = useCheckoutStore((s) => s.addressId);
   const subtotal = useCartSubtotal();
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
   React.useEffect(() => {
-    if (mounted) {
-      if (!address) router.replace("/checkout/address");
-      else if (!shipping) router.replace("/checkout/shipping");
-    }
-  }, [mounted, address, shipping, router]);
+    if (authed && !addressId) router.replace("/checkout/address");
+  }, [authed, addressId, router]);
 
-  if (!mounted || !shipping || !address) return null;
+  if (!hydrated || !authed || !addressId) return null;
 
-  const total = subtotal + shipping.cost;
+  const total = subtotal + SHIPPING_FEE;
 
   return (
     <div>
-      <Stepper current={3} />
+      <Stepper current={2} />
       <header className="mb-10">
-        <p className="eyebrow mb-3">Step 04</p>
+        <p className="eyebrow mb-3">Step 03</p>
         <h1 className="font-serif text-4xl md:text-5xl leading-[1.05] text-ink">
           Choose how to pay.
         </h1>
@@ -38,7 +35,8 @@ export default function PaymentPage() {
           <span className="text-ink font-medium tabular-nums">
             {formatIDR(total)}
           </span>
-          . Both methods are verified within 1 × 24 hours.
+          . Both methods are verified within 1 × 24 hours after we receive your
+          proof of payment.
         </p>
       </header>
       <PaymentSelector />

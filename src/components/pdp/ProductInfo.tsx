@@ -17,45 +17,92 @@ import {
 import { useCartStore } from "@/lib/stores/useCartStore";
 import { useWishlistStore } from "@/lib/stores/useWishlistStore";
 import { useUiStore } from "@/lib/stores/useUiStore";
+import { useAuthStore } from "@/lib/stores/useAuthStore";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { FULFILLMENT } from "@/lib/data/fulfillment";
+import { ApiError } from "@/lib/api/client";
 
 export function ProductInfo({ product }: { product: Product }) {
   const [qty, setQty] = React.useState(1);
+  const [busy, setBusy] = React.useState(false);
   const router = useRouter();
-  const add = useCartStore((s) => s.add);
+  const addToCart = useCartStore((s) => s.add);
   const openCart = useUiStore((s) => s.openCart);
-  const wishlisted = useWishlistStore((s) => s.ids.includes(product.id));
-  const toggleWishlist = useWishlistStore((s) => s.toggle);
+  const wishlisted = useWishlistStore((s) =>
+    s.items.some((i) => i.productId === product.id)
+  );
+  const addWish = useWishlistStore((s) => s.add);
+  const removeWish = useWishlistStore((s) => s.remove);
+  const token = useAuthStore((s) => s.token);
 
   const soldOut = product.stock === 0;
 
-  const onAdd = () => {
-    add(product.id, qty);
-    toast({
-      title: "Added to bag",
-      description: `${qty} × ${product.name}`,
-      variant: "success",
-    });
-    setTimeout(openCart, 200);
+  const requireAuth = () => {
+    if (token) return true;
+    router.push(`/login?next=/shop/${product.slug}`);
+    toast({ title: "Sign in to continue", variant: "default" });
+    return false;
   };
 
-  const onBuyNow = () => {
-    add(product.id, qty);
-    router.push("/checkout/address");
+  const onAdd = async () => {
+    if (!requireAuth()) return;
+    try {
+      setBusy(true);
+      await addToCart(product.id, qty);
+      toast({
+        title: "Added to bag",
+        description: `${qty} × ${product.name}`,
+        variant: "success",
+      });
+      setTimeout(openCart, 200);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't add to bag.";
+      toast({ title: message, variant: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onBuyNow = async () => {
+    if (!requireAuth()) return;
+    try {
+      setBusy(true);
+      await addToCart(product.id, qty);
+      router.push("/checkout/address");
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't add to bag.";
+      toast({ title: message, variant: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onToggleWishlist = async () => {
+    if (!requireAuth()) return;
+    try {
+      if (wishlisted) await removeWish(product.id);
+      else await addWish(product.id);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Couldn't update wishlist.";
+      toast({ title: message, variant: "error" });
+    }
   };
 
   return (
     <div className="lg:pl-6">
       {/* Eyebrow row */}
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <Link
-          href={`/shop?category=${product.category}`}
-          className="eyebrow hover:text-plum transition-colors"
-        >
-          {product.category}
-        </Link>
+        {product.categorySlug ? (
+          <Link
+            href={`/shop?categorySlug=${product.categorySlug}`}
+            className="eyebrow hover:text-plum transition-colors"
+          >
+            {product.categoryName ?? product.categorySlug}
+          </Link>
+        ) : product.categoryName ? (
+          <span className="eyebrow">{product.categoryName}</span>
+        ) : null}
         {product.isLimited && <Badge variant="limited">Limited</Badge>}
         {product.isNew && !product.isLimited && (
           <Badge variant="soft">New</Badge>
@@ -145,10 +192,10 @@ export function ProductInfo({ product }: { product: Product }) {
         <Button
           size="lg"
           className="flex-1 h-12"
-          disabled={soldOut}
+          disabled={soldOut || busy}
           onClick={onAdd}
         >
-          {soldOut ? "Sold out" : "Add to bag"}
+          {soldOut ? "Sold out" : busy ? "Adding…" : "Add to bag"}
         </Button>
       </div>
       <div className="mt-3 flex items-stretch gap-3">
@@ -156,7 +203,7 @@ export function ProductInfo({ product }: { product: Product }) {
           size="lg"
           variant="secondary"
           className="flex-1 h-12"
-          disabled={soldOut}
+          disabled={soldOut || busy}
           onClick={onBuyNow}
         >
           Buy now
@@ -164,7 +211,7 @@ export function ProductInfo({ product }: { product: Product }) {
         <button
           type="button"
           aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          onClick={() => toggleWishlist(product.id)}
+          onClick={onToggleWishlist}
           className={cn(
             "h-12 w-12 rounded-[14px] border border-line flex items-center justify-center transition-colors",
             wishlisted
@@ -208,8 +255,8 @@ export function ProductInfo({ product }: { product: Product }) {
           <AccordionItem value="care">
             <AccordionTrigger>Care & keeping</AccordionTrigger>
             <AccordionContent>
-             Hand-wash silk scarves gently in cold water and air dry away 
-             from direct sunlight. Store paper goods in a cool, dry place, 
+             Hand-wash silk scarves gently in cold water and air dry away
+             from direct sunlight. Store paper goods in a cool, dry place,
              and clean acrylic pieces with a soft cloth to help preserve their finish.
             </AccordionContent>
           </AccordionItem>

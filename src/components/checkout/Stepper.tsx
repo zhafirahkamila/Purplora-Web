@@ -5,7 +5,6 @@ import { cn } from "@/lib/cn";
 const STEPS = [
   { label: "Sign in", href: "/checkout" },
   { label: "Address", href: "/checkout/address" },
-  { label: "Shipping", href: "/checkout/shipping" },
   { label: "Payment", href: "/checkout/payment" },
   { label: "Review", href: "/checkout/review" },
 ];

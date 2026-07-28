@@ -2,12 +2,25 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { Search, Heart, ShoppingBag, User, Menu } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, Heart, ShoppingBag, User, Menu, LogOut, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useCartCount } from "@/lib/stores/useCartStore";
-import { useWishlistStore } from "@/lib/stores/useWishlistStore";
+import { useWishlistCount } from "@/lib/stores/useWishlistStore";
 import { useUiStore } from "@/lib/stores/useUiStore";
+import { useAuthStore } from "@/lib/stores/useAuthStore";
+import { useCartStore } from "@/lib/stores/useCartStore";
+import { useWishlistStore } from "@/lib/stores/useWishlistStore";
+import * as authApi from "@/lib/api/auth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/toaster";
 import { CartDrawer } from "./CartDrawer";
 import { MobileNav } from "./MobileNav";
 import { SearchDialog } from "./SearchDialog";
@@ -22,17 +35,28 @@ const NAV_LINKS = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const cartCount = useCartCount();
-  const wishlistCount = useWishlistStore((s) => s.ids.length);
+  const wishlistCount = useWishlistCount();
   const openCart = useUiStore((s) => s.openCart);
   const openSearch = useUiStore((s) => s.openSearch);
   const setMobileNav = useUiStore((s) => s.setMobileNav);
+  const authUser = useAuthStore((s) => s.user);
+  const authToken = useAuthStore((s) => s.token);
+  const logout = useAuthStore((s) => s.logout);
+  const resetCart = useCartStore((s) => s.reset);
+  const resetWishlist = useWishlistStore((s) => s.reset);
 
   const isHome = pathname === "/";
   const [scrolled, setScrolled] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
+    // Marks post-hydration so we can safely render client-only badges (cart /
+    // wishlist counts) without an SSR mismatch. The eslint rule flags this as
+    // "setState in effect body"; here that's precisely the intent — subscribe
+    // to a client-only signal (hydration completed).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
@@ -41,6 +65,18 @@ export function SiteHeader() {
   }, []);
 
   const overHero = isHome && !scrolled;
+
+  const handleSignOut = async () => {
+    try {
+      await authApi.logout().catch(() => {});
+    } finally {
+      logout();
+      resetCart();
+      resetWishlist();
+      toast({ title: "Signed out", variant: "default" });
+      router.push("/");
+    }
+  };
 
   return (
     <>
@@ -152,18 +188,61 @@ export function SiteHeader() {
                   </span>
                 )}
               </IconBtn>
-              <Link
-                href="/account"
-                aria-label="Account"
-                className={cn(
-                  "hidden sm:inline-flex p-2.5 rounded-full transition-colors",
-                  overHero
-                    ? "text-white hover:bg-white/10"
-                    : "text-ink hover:bg-plum-50 hover:text-plum"
-                )}
-              >
-                <User className="h-4 w-4" strokeWidth={1.5} />
-              </Link>
+              {mounted && authToken ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Account"
+                      className={cn(
+                        "hidden sm:inline-flex p-2.5 rounded-full transition-colors",
+                        overHero
+                          ? "text-white hover:bg-white/10"
+                          : "text-ink hover:bg-plum-50 hover:text-plum"
+                      )}
+                    >
+                      <UserRound className="h-4 w-4" strokeWidth={1.5} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="text-xs text-ink-muted">Signed in as</div>
+                      <div className="truncate text-sm text-ink">{authUser?.full_name || authUser?.email}</div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/account">Account</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/orders">Orders</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/addresses">Addresses</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/wishlist">Wishlist</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={handleSignOut}>
+                      <LogOut className="h-3.5 w-3.5 mr-2" strokeWidth={1.5} />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Link
+                  href="/login"
+                  aria-label="Sign in"
+                  className={cn(
+                    "hidden sm:inline-flex p-2.5 rounded-full transition-colors",
+                    overHero
+                      ? "text-white hover:bg-white/10"
+                      : "text-ink hover:bg-plum-50 hover:text-plum"
+                  )}
+                >
+                  <User className="h-4 w-4" strokeWidth={1.5} />
+                </Link>
+              )}
             </div>
           </div>
         </div>

@@ -1,12 +1,86 @@
+"use client";
+import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Lock } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Mail, Lock, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/common/SafeImage";
+import { toast } from "@/components/ui/toaster";
+import * as authApi from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/client";
+import { useAuthStore } from "@/lib/stores/useAuthStore";
+import { useCartStore } from "@/lib/stores/useCartStore";
+import { useWishlistStore } from "@/lib/stores/useWishlistStore";
+
+const schema = z.object({
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(1, "Password is required"),
+});
+type FormValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <LoginInner />
+    </React.Suspense>
+  );
+}
+
+function LoginInner() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const next = search.get("next") || "/account";
+  const setSession = useAuthStore((s) => s.setSession);
+  const refreshCart = useCartStore((s) => s.refresh);
+  const refreshWishlist = useWishlistStore((s) => s.refresh);
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const onSubmit = async (values: FormValues) => {
+    try {
+      const res = await authApi.login(values.email, values.password);
+      setSession(res.token, {
+        id: res.user.id,
+        full_name: res.user.full_name,
+        email: res.user.email,
+        phone: res.user.phone,
+        role: res.user.role,
+        is_active: res.user.is_active,
+      });
+      await Promise.all([refreshCart(), refreshWishlist()]);
+      toast({ title: "Welcome back", variant: "success" });
+      router.push(next);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        for (const f of err.fields) {
+          if (f.field === "email" || f.field === "password") {
+            setError(f.field as keyof FormValues, { message: f.message });
+          }
+        }
+        if (!err.fields.length) {
+          setError("root", { message: err.message });
+        }
+        toast({ title: err.message, variant: "error" });
+      } else {
+        toast({ title: "Something went wrong", variant: "error" });
+      }
+    }
+  };
+
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] bg-white">
       <div className="hidden lg:block relative">
@@ -43,7 +117,7 @@ export default function LoginPage() {
             To your saved pieces, addresses, and order history.
           </p>
 
-          <form className="mt-8 space-y-5">
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
             <div>
               <Label>Email</Label>
               <div className="relative">
@@ -51,8 +125,17 @@ export default function LoginPage() {
                   className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
                   strokeWidth={1.5}
                 />
-                <Input type="email" placeholder="you@email.com" className="pl-11" />
+                <Input
+                  type="email"
+                  placeholder="you@email.com"
+                  className="pl-11"
+                  autoComplete="email"
+                  {...register("email")}
+                />
               </div>
+              {errors.email && (
+                <p className="mt-1.5 text-xs text-error">{errors.email.message}</p>
+              )}
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -66,11 +149,30 @@ export default function LoginPage() {
                   className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
                   strokeWidth={1.5}
                 />
-                <Input type="password" placeholder="••••••••" className="pl-11" />
+                <Input
+                  type="password"
+                  placeholder="••••••••"
+                  className="pl-11"
+                  autoComplete="current-password"
+                  {...register("password")}
+                />
               </div>
+              {errors.password && (
+                <p className="mt-1.5 text-xs text-error">{errors.password.message}</p>
+              )}
             </div>
-            <Button size="lg" className="w-full">
-              Sign in
+            {errors.root && (
+              <p className="text-xs text-error">{errors.root.message}</p>
+            )}
+            <Button size="lg" className="w-full" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" strokeWidth={1.75} />
+                  Signing in…
+                </>
+              ) : (
+                "Sign in"
+              )}
             </Button>
           </form>
 

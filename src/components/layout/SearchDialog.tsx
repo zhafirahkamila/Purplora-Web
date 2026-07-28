@@ -2,22 +2,22 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { useUiStore } from "@/lib/stores/useUiStore";
-import { PRODUCTS } from "@/lib/data/products";
+import * as productsApi from "@/lib/api/products";
+import { useAsync } from "@/lib/hooks/useAsync";
 import { PriceTag } from "@/components/common/PriceTag";
 import { SafeImage } from "@/components/common/SafeImage";
 
 const QUICK = [
-  { label: "Silk scarves", href: "/shop?category=scarves" },
-  { label: "Freebies", href: "/shop?category=freebies" },
-  { label: "Limited editions", href: "/shop?category=limited" },
+  { label: "Silk scarves", href: "/shop?categorySlug=scarves" },
+  { label: "Freebies", href: "/shop?categorySlug=freebies" },
+  { label: "Limited editions", href: "/shop?categorySlug=limited" },
   { label: "Gifts under IDR 200k", href: "/shop?maxPrice=200000" },
 ];
 
@@ -25,19 +25,25 @@ export function SearchDialog() {
   const open = useUiStore((s) => s.searchOpen);
   const setSearch = useUiStore((s) => s.setSearch);
   const [q, setQ] = React.useState("");
+  const [debounced, setDebounced] = React.useState("");
   const router = useRouter();
 
-  const results = React.useMemo(() => {
-    const query = q.trim().toLowerCase();
-    if (!query) return [];
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(query) ||
-        p.subtitle?.toLowerCase().includes(query) ||
-        p.tags.some((t) => t.toLowerCase().includes(query)) ||
-        p.category.includes(query)
-    ).slice(0, 6);
+  // Debounce input
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebounced(q.trim()), 250);
+    return () => clearTimeout(t);
   }, [q]);
+
+  const query = useAsync(
+    () =>
+      debounced
+        ? productsApi.search(debounced, { limit: 6 })
+        : Promise.resolve({ rows: [], total: 0, page: 1, limit: 6, totalPages: 0 }),
+    [debounced]
+  );
+
+  const results = query.data?.rows ?? [];
+  const loading = Boolean(debounced) && query.loading;
 
   return (
     <Dialog open={open} onOpenChange={setSearch}>
@@ -67,8 +73,15 @@ export function SearchDialog() {
         </form>
 
         <div className="max-h-[60vh] overflow-y-auto no-scrollbar">
-          {q.trim() ? (
-            results.length ? (
+          {debounced ? (
+            loading ? (
+              <div className="py-14 text-center text-sm text-ink-muted inline-flex items-center gap-2 w-full justify-center">
+                <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />
+                Searching…
+              </div>
+            ) : query.error ? (
+              <div className="py-14 text-center text-sm text-error">{query.error}</div>
+            ) : results.length ? (
               <ul className="py-2">
                 {results.map((p) => (
                   <li key={p.id}>
@@ -88,9 +101,11 @@ export function SearchDialog() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm text-ink truncate">{p.name}</div>
-                        <div className="text-xs text-ink-muted capitalize">
-                          {p.category}
-                        </div>
+                        {p.categoryName && (
+                          <div className="text-xs text-ink-muted capitalize">
+                            {p.categoryName}
+                          </div>
+                        )}
                       </div>
                       <PriceTag price={p.price} size="sm" />
                     </Link>
@@ -99,7 +114,7 @@ export function SearchDialog() {
               </ul>
             ) : (
               <div className="py-14 text-center text-sm text-ink-muted">
-                Nothing matches "{q}". Try another word.
+                Nothing matches &ldquo;{debounced}&rdquo;. Try another word.
               </div>
             )
           ) : (

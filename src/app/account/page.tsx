@@ -2,19 +2,23 @@
 import * as React from "react";
 import Link from "next/link";
 import { Package, Heart, MapPin, ArrowRight } from "lucide-react";
-import { useOrdersStore } from "@/lib/stores/useOrdersStore";
 import { useWishlistStore } from "@/lib/stores/useWishlistStore";
+import { useAsync } from "@/lib/hooks/useAsync";
+import * as ordersApi from "@/lib/api/orders";
+import * as addressesApi from "@/lib/api/addresses";
 import { formatIDR, formatDate } from "@/lib/format";
+import { orderStatusLabel } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export default function AccountPage() {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
-  const orders = useOrdersStore((s) => s.orders);
-  const wishCount = useWishlistStore((s) => s.ids.length);
+  const wishCount = useWishlistStore((s) => s.items.length);
+  const ordersQuery = useAsync(() => ordersApi.list({ page: 1, limit: 1 }), []);
+  const addressesQuery = useAsync(() => addressesApi.list(), []);
 
-  const latest = orders[0];
+  const latest = ordersQuery.data?.rows[0];
+  const total = ordersQuery.data?.total ?? 0;
+  const addressCount = addressesQuery.data?.length ?? 0;
 
   return (
     <div>
@@ -24,7 +28,7 @@ export default function AccountPage() {
           Welcome back.
         </h1>
         <p className="mt-4 text-ink-muted max-w-lg">
-          A quiet space to view your orders, the pieces you've saved, and the
+          A quiet space to view your orders, the pieces you&apos;ve saved, and the
           address we deliver to.
         </p>
       </header>
@@ -33,19 +37,19 @@ export default function AccountPage() {
         <StatCard
           icon={<Package className="h-4 w-4" strokeWidth={1.5} />}
           label="Orders"
-          value={mounted ? orders.length : 0}
+          value={ordersQuery.loading ? "…" : total}
           href="/account/orders"
         />
         <StatCard
           icon={<Heart className="h-4 w-4" strokeWidth={1.5} />}
           label="Saved pieces"
-          value={mounted ? wishCount : 0}
+          value={wishCount}
           href="/account/wishlist"
         />
         <StatCard
           icon={<MapPin className="h-4 w-4" strokeWidth={1.5} />}
           label="Addresses"
-          value={"—"}
+          value={addressesQuery.loading ? "…" : addressCount}
           href="/account/addresses"
         />
       </div>
@@ -61,34 +65,33 @@ export default function AccountPage() {
           </Link>
         </div>
 
-        {mounted && latest ? (
+        {ordersQuery.loading ? (
+          <div className="py-6 text-center text-sm text-ink-muted">Loading…</div>
+        ) : latest ? (
           <Link
             href={`/account/orders/${latest.id}`}
             className="flex items-center justify-between p-5 rounded-[14px] border border-line hover:border-plum-300 transition-colors"
           >
             <div>
-              <div className="font-serif text-lg text-ink">{latest.id}</div>
+              <div className="font-serif text-lg text-ink">{latest.orderNumber}</div>
               <div className="text-xs text-ink-muted mt-1">
-                Placed {formatDate(latest.createdAt)} · {latest.items.length}{" "}
-                {latest.items.length === 1 ? "piece" : "pieces"}
+                Placed {formatDate(latest.createdAt)}
               </div>
             </div>
             <div className="flex items-center gap-6">
               <span className="tabular-nums text-ink">
                 {formatIDR(latest.total)}
               </span>
-              <Badge variant="warning">Awaiting</Badge>
-              <ArrowRight
-                className="h-4 w-4 text-ink-muted"
-                strokeWidth={1.5}
-              />
+              <Badge variant={badgeVariantFor(latest.orderStatus)}>
+                {orderStatusLabel(latest.orderStatus)}
+              </Badge>
+              <ArrowRight className="h-4 w-4 text-ink-muted" strokeWidth={1.5} />
             </div>
           </Link>
         ) : (
           <div className="py-10 text-center">
             <p className="text-sm text-ink-muted">
-              No orders yet. When you place your first order, it will appear
-              here.
+              No orders yet. When you place your first order, it will appear here.
             </p>
             <Button className="mt-6" size="md" variant="secondary" asChild>
               <Link href="/shop">Browse the shop</Link>
@@ -98,6 +101,15 @@ export default function AccountPage() {
       </section>
     </div>
   );
+}
+
+function badgeVariantFor(
+  status: string
+): React.ComponentProps<typeof Badge>["variant"] {
+  if (status === "completed") return "success";
+  if (status === "cancelled") return "outline";
+  if (status === "shipped" || status === "paid" || status === "packing") return "soft";
+  return "warning";
 }
 
 function StatCard({

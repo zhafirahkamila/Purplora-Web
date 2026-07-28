@@ -2,12 +2,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Mail, ArrowRight, Package } from "lucide-react";
+import { CheckCircle2, Mail, ArrowRight, Package, Loader2 } from "lucide-react";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { useOrdersStore } from "@/lib/stores/useOrdersStore";
+import { useAsync } from "@/lib/hooks/useAsync";
+import { useRequireAuth } from "@/lib/hooks/useRequireAuth";
+import * as ordersApi from "@/lib/api/orders";
 import { formatIDR } from "@/lib/format";
+import { paymentStatusLabel } from "@/lib/types";
 import { FULFILLMENT } from "@/lib/data/fulfillment";
+import { ProofUpload } from "@/components/checkout/ProofUpload";
 
 export default function SuccessPage() {
   return (
@@ -18,13 +22,19 @@ export default function SuccessPage() {
 }
 
 function SuccessInner() {
+  const { hydrated, authed } = useRequireAuth();
   const sp = useSearchParams();
-  const id = sp?.get("id") ?? "";
-  const order = useOrdersStore((s) => s.orders.find((o) => o.id === id));
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const idParam = sp?.get("id") ?? "";
+  const orderId = Number(idParam);
+  const canFetch = authed && Number.isFinite(orderId) && orderId > 0;
+  const query = useAsync(
+    () => (canFetch ? ordersApi.get(orderId) : Promise.resolve(null)),
+    [canFetch, orderId]
+  );
 
-  if (!mounted) return null;
+  if (!hydrated || !authed) return null;
+
+  const order = query.data;
 
   return (
     <div className="max-w-2xl mx-auto text-center py-8 md:py-16">
@@ -48,13 +58,13 @@ function SuccessInner() {
           <div>
             <div className="eyebrow mb-2">Order number</div>
             <div className="font-serif text-2xl text-ink tabular-nums">
-              {id || "—"}
+              {query.loading ? "…" : order?.orderNumber ?? "—"}
             </div>
           </div>
           <div className="text-right">
-            <div className="eyebrow mb-2">Status</div>
+            <div className="eyebrow mb-2">Payment</div>
             <div className="inline-flex items-center gap-2 rounded-full bg-warning/10 text-warning px-3 py-1 text-xs uppercase tracking-[0.16em]">
-              Awaiting verification
+              {order ? paymentStatusLabel(order.paymentStatus) : "…"}
             </div>
           </div>
         </div>
@@ -63,7 +73,7 @@ function SuccessInner() {
           <TimelineItem
             step="01"
             title="Payment verification"
-            desc="Our team confirms your proof of payment."
+            desc="Upload your proof below — we confirm within 1 × 24 hours."
             active
           />
           <TimelineItem
@@ -85,13 +95,41 @@ function SuccessInner() {
 
         {order && (
           <div className="mt-8 pt-6 border-t border-line flex items-baseline justify-between">
-            <span className="eyebrow">Total paid</span>
+            <span className="eyebrow">Total</span>
             <span className="font-serif text-xl tabular-nums text-ink">
               {formatIDR(order.total)}
             </span>
           </div>
         )}
       </div>
+
+      {order && order.paymentStatus === "waiting_payment" && (
+        <div className="mt-8 text-left rounded-[18px] border border-line bg-white p-6 md:p-8">
+          <div className="eyebrow mb-2">Upload proof of payment</div>
+          <p className="text-sm text-ink-muted mb-4">
+            Send a screenshot from your banking app or wallet — {order.paymentMethod === "qris" ? "QRIS" : "BCA Transfer"}.
+          </p>
+          <ProofUpload
+            orderId={order.id}
+            paymentMethod={order.paymentMethod}
+            onUploaded={() => query.reload()}
+          />
+        </div>
+      )}
+
+      {order && order.paymentStatus === "paid" && (
+        <div className="mt-8 inline-flex items-center gap-2 text-sm text-success">
+          <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
+          Payment verified — we&apos;ve begun preparing your order.
+        </div>
+      )}
+
+      {query.loading && !order && (
+        <div className="mt-8 flex items-center justify-center gap-2 text-sm text-ink-muted">
+          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+          Loading your order…
+        </div>
+      )}
 
       <div className="mt-8 flex items-center justify-center gap-2 text-sm text-ink-muted">
         <Mail className="h-4 w-4" strokeWidth={1.5} />
@@ -106,7 +144,7 @@ function SuccessInner() {
           </Link>
         </Button>
         <Button size="lg" variant="secondary" asChild>
-          <Link href={`/account/orders/${id}`}>
+          <Link href={`/account/orders/${orderId}`}>
             <Package className="h-4 w-4" strokeWidth={1.5} />
             View order
           </Link>
@@ -131,14 +169,12 @@ function TimelineItem({
     <li className="flex gap-4">
       <div
         className={`h-8 w-8 rounded-full flex items-center justify-center text-[10px] tabular-nums shrink-0 ${
-          active
-            ? "bg-plum text-white"
-            : "bg-plum-50 text-plum"
+          active ? "bg-plum text-white" : "bg-plum-50 text-plum"
         }`}
       >
         {step}
       </div>
-      <div>
+      <div className="text-left">
         <div className="text-sm text-ink font-medium">{title}</div>
         <div className="text-xs text-ink-muted mt-0.5">{desc}</div>
       </div>
