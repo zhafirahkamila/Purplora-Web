@@ -1,26 +1,111 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-plum: #4B355E;
+  --color-plum-50: #F4EEFA;
+  --color-plum-100: #E8DDF3;
+  --color-plum-200: #D2BBE6;
+  --color-plum-300: #B892E6;
+  --color-plum-400: #8963A8;
+  --color-plum-500: #674680;
+  --color-plum-600: #4B355E;
+  --color-plum-700: #3B2A4A;
+  --color-plum-800: #2C1F37;
+  --color-plum-900: #1E1526;
+
+  --color-lilac: #CDB8E8;
+  --color-lavender: #B892E6;
+
+  --color-ivory: #FAF8FC;
+  --color-surface: #FFFFFF;
+  --color-line: #EAE5F2;
+  --color-ink: #2E2A33;
+  --color-ink-muted: #6E6878;
+
+  --color-success: #4F8A63;
+  --color-warning: #E8A317;
+  --color-error: #D64550;
+
+  --font-serif: var(--font-playfair), "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-card: 18px;
+  --radius-btn: 14px;
+  --radius-input: 12px;
+
+  --shadow-soft: 0 1px 2px rgba(46, 42, 51, 0.04);
+  --shadow-lift: 0 8px 24px rgba(46, 42, 51, 0.06);
+  --shadow-deep: 0 24px 48px rgba(46, 42, 51, 0.08);
+
+  --container-boutique: 1280px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html, body {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4, h5, h6, .font-serif {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: var(--color-lilac);
+    color: var(--color-plum-800);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-plum-400);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .container-boutique {
+    width: 100%;
+    max-width: var(--container-boutique);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 768px) {
+    .container-boutique {
+      padding-inline: 2.5rem;
+    }
+  }
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+  .display {
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .display-lg {
+    font-family: var(--font-serif);
+    font-size: clamp(3rem, 7vw, 5.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
